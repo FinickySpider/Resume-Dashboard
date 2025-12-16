@@ -156,6 +156,20 @@ export function ResumeEditor() {
     });
   }, [resume, updateResume]);
 
+  const reorderBullet = useCallback((expIndex: number, fromIndex: number, toIndex: number) => {
+    if (!resume) return;
+    if (fromIndex === toIndex) return;
+    
+    const newExperience = [...resume.content.experience];
+    const bullets = [...newExperience[expIndex].bullets];
+    const [removed] = bullets.splice(fromIndex, 1);
+    bullets.splice(toIndex, 0, removed);
+    newExperience[expIndex] = { ...newExperience[expIndex], bullets };
+    updateResume({
+      content: { ...resume.content, experience: newExperience },
+    });
+  }, [resume, updateResume]);
+
   if (isLoading) {
     return (
       <div className="flex items-center justify-center h-64">
@@ -188,9 +202,9 @@ export function ResumeEditor() {
               type="text"
               value={resume.name}
               onChange={(e) => updateResume({ name: e.target.value })}
-              className="text-2xl font-bold text-gray-900 bg-transparent border-none focus:outline-none focus:ring-2 focus:ring-primary-500 rounded px-2 -ml-2"
+              className="text-2xl font-bold text-gray-900 dark:text-white bg-transparent border-none focus:outline-none focus:ring-2 focus:ring-primary-500 rounded px-2 -ml-2"
             />
-            <p className="text-sm text-gray-500 ml-2">
+            <p className="text-sm text-gray-500 dark:text-gray-400 ml-2">
               Last updated: {formatDate(resume.updatedAt)}
             </p>
           </div>
@@ -201,8 +215,8 @@ export function ResumeEditor() {
             onClick={() => setPreviewMode(!previewMode)}
             className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg font-medium ${
               previewMode
-                ? 'bg-primary-100 text-primary-700'
-                : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                ? 'bg-primary-100 dark:bg-primary-900/30 text-primary-700 dark:text-primary-400'
+                : 'bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600'
             }`}
           >
             <Eye className="h-4 w-4" />
@@ -228,21 +242,103 @@ export function ResumeEditor() {
 
       {/* Unsaved changes warning */}
       {hasChanges && (
-        <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-3 flex items-center gap-2 text-yellow-700">
+        <div className="bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800 rounded-lg p-3 flex items-center gap-2 text-yellow-700 dark:text-yellow-400">
           <AlertTriangle className="h-5 w-5" />
           <span>You have unsaved changes</span>
         </div>
       )}
 
+      {/* Preview Mode */}
+      {previewMode ? (
+        <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-8 max-w-3xl mx-auto">
+          {/* Preview Contact */}
+          <div className="text-center mb-6 border-b border-gray-200 dark:border-gray-700 pb-4">
+            <h1 className="text-2xl font-bold text-gray-900 dark:text-white">{resume.content.contact.name}</h1>
+            <p className="text-gray-600 dark:text-gray-400">
+              {[resume.content.contact.email, resume.content.contact.phone, resume.content.contact.location].filter(Boolean).join(' | ')}
+            </p>
+            {(resume.content.contact.linkedin || resume.content.contact.portfolio) && (
+              <p className="text-gray-600 dark:text-gray-400">
+                {[resume.content.contact.linkedin, resume.content.contact.portfolio].filter(Boolean).join(' | ')}
+              </p>
+            )}
+          </div>
+
+          {/* Preview Summary */}
+          {resume.content.summary && (
+            <div className="mb-6">
+              <h2 className="text-lg font-semibold text-gray-900 dark:text-white border-b border-gray-300 dark:border-gray-600 pb-1 mb-2">Summary</h2>
+              <p className="text-gray-700 dark:text-gray-300">{resume.content.summary}</p>
+            </div>
+          )}
+
+          {/* Preview Experience */}
+          <div className="mb-6">
+            <h2 className="text-lg font-semibold text-gray-900 dark:text-white border-b border-gray-300 dark:border-gray-600 pb-1 mb-3">Experience</h2>
+            {resume.content.experience.map((exp) => (
+              <div key={exp.id} className="mb-4">
+                <div className="flex justify-between items-start">
+                  <div>
+                    <h3 className="font-semibold text-gray-900 dark:text-white">{exp.title}</h3>
+                    <p className="text-gray-600 dark:text-gray-400">{exp.company}</p>
+                  </div>
+                  <p className="text-sm text-gray-500 dark:text-gray-500">
+                    {formatDatePreview(exp.startDate)} - {exp.endDate ? formatDatePreview(exp.endDate) : 'Present'}
+                  </p>
+                </div>
+                <ul className="list-disc list-inside mt-2 space-y-1">
+                  {exp.bullets.map((bullet) => (
+                    <li key={bullet.id} className="text-gray-700 dark:text-gray-300">
+                      {bullet.displayedText || bullet.originalText}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+
+          {/* Preview Education */}
+          {resume.content.education.length > 0 && (
+            <div className="mb-6">
+              <h2 className="text-lg font-semibold text-gray-900 dark:text-white border-b border-gray-300 dark:border-gray-600 pb-1 mb-3">Education</h2>
+              {resume.content.education.map((edu, idx) => (
+                <div key={idx} className="flex justify-between items-start mb-2">
+                  <div>
+                    <p className="font-semibold text-gray-900 dark:text-white">{edu.degree}{edu.field ? ` in ${edu.field}` : ''}</p>
+                    <p className="text-gray-600 dark:text-gray-400">{edu.institution}</p>
+                  </div>
+                  <p className="text-sm text-gray-500 dark:text-gray-500">{formatDatePreview(edu.graduationDate)}</p>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {/* Preview Skills */}
+          <div>
+            <h2 className="text-lg font-semibold text-gray-900 dark:text-white border-b border-gray-300 dark:border-gray-600 pb-1 mb-3">Skills</h2>
+            <div className="space-y-2 text-gray-700 dark:text-gray-300">
+              {resume.content.skills.proficient.length > 0 && (
+                <p><span className="font-medium">Proficient:</span> {resume.content.skills.proficient.join(', ')}</p>
+              )}
+              {resume.content.skills.intermediate.length > 0 && (
+                <p><span className="font-medium">Intermediate:</span> {resume.content.skills.intermediate.join(', ')}</p>
+              )}
+              {resume.content.skills.familiar.length > 0 && (
+                <p><span className="font-medium">Familiar:</span> {resume.content.skills.familiar.join(', ')}</p>
+              )}
+            </div>
+          </div>
+        </div>
+      ) : (
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Main Editor */}
         <div className="lg:col-span-2 space-y-6">
           {/* Contact Info */}
-          <section className="bg-white rounded-xl border border-gray-200 p-6">
-            <h2 className="text-lg font-semibold text-gray-900 mb-4">Contact Information</h2>
+          <section className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-6">
+            <h2 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">Contact Information</h2>
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Name</label>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Name</label>
                 <input
                   type="text"
                   value={resume.content.contact.name || ''}
@@ -252,11 +348,11 @@ export function ResumeEditor() {
                       contact: { ...resume.content.contact, name: e.target.value },
                     },
                   })}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-primary-500 focus:border-primary-500"
+                  className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white rounded-lg focus:ring-primary-500 focus:border-primary-500"
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Email</label>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Email</label>
                 <input
                   type="email"
                   value={resume.content.contact.email}
@@ -266,11 +362,11 @@ export function ResumeEditor() {
                       contact: { ...resume.content.contact, email: e.target.value },
                     },
                   })}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-primary-500 focus:border-primary-500"
+                  className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white rounded-lg focus:ring-primary-500 focus:border-primary-500"
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Phone</label>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Phone</label>
                 <input
                   type="tel"
                   value={resume.content.contact.phone || ''}
@@ -280,11 +376,11 @@ export function ResumeEditor() {
                       contact: { ...resume.content.contact, phone: e.target.value },
                     },
                   })}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-primary-500 focus:border-primary-500"
+                  className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white rounded-lg focus:ring-primary-500 focus:border-primary-500"
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">LinkedIn</label>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">LinkedIn</label>
                 <input
                   type="url"
                   value={resume.content.contact.linkedin || ''}
@@ -294,15 +390,15 @@ export function ResumeEditor() {
                       contact: { ...resume.content.contact, linkedin: e.target.value },
                     },
                   })}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-primary-500 focus:border-primary-500"
+                  className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white rounded-lg focus:ring-primary-500 focus:border-primary-500"
                 />
               </div>
             </div>
           </section>
 
           {/* Summary */}
-          <section className="bg-white rounded-xl border border-gray-200 p-6">
-            <h2 className="text-lg font-semibold text-gray-900 mb-4">Professional Summary</h2>
+          <section className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-6">
+            <h2 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">Professional Summary</h2>
             <textarea
               value={resume.content.summary || ''}
               onChange={(e) => updateResume({
@@ -310,13 +406,13 @@ export function ResumeEditor() {
               })}
               rows={4}
               placeholder="Write a compelling professional summary..."
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-primary-500 focus:border-primary-500"
+              className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500 rounded-lg focus:ring-primary-500 focus:border-primary-500"
             />
           </section>
 
           {/* Experience */}
-          <section className="bg-white rounded-xl border border-gray-200 p-6">
-            <h2 className="text-lg font-semibold text-gray-900 mb-4">Experience</h2>
+          <section className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-6">
+            <h2 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">Experience</h2>
             
             <div className="space-y-6">
               {resume.content.experience.map((exp, expIndex) => (
@@ -334,6 +430,7 @@ export function ResumeEditor() {
                   onAddBullet={() => addBullet(expIndex)}
                   onDeleteBullet={(bulletIndex) => deleteBullet(expIndex, bulletIndex)}
                   onMoveBullet={(bulletIndex, dir) => moveBullet(expIndex, bulletIndex, dir)}
+                  onReorderBullet={(fromIndex, toIndex) => reorderBullet(expIndex, fromIndex, toIndex)}
                 />
               ))}
             </div>
@@ -344,8 +441,8 @@ export function ResumeEditor() {
         <div className="space-y-6">
           {/* Quality Scores */}
           {resume.qualityScores && (
-            <div className="bg-white rounded-xl border border-gray-200 p-6">
-              <h3 className="text-lg font-semibold text-gray-900 mb-4">Quality Scores</h3>
+            <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-6">
+              <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">Quality Scores</h3>
               <div className="space-y-3">
                 <ScoreBar label="ATS Score" score={resume.qualityScores.atsCompatibilityScore} />
                 <ScoreBar label="Specificity" score={resume.qualityScores.specificityScore} />
@@ -359,8 +456,8 @@ export function ResumeEditor() {
 
           {/* Stress Tests */}
           {resume.stressTestResults && (
-            <div className="bg-white rounded-xl border border-gray-200 p-6">
-              <h3 className="text-lg font-semibold text-gray-900 mb-4">Stress Tests</h3>
+            <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-6">
+              <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">Stress Tests</h3>
               <div className="space-y-2">
                 <TestResult label="Keyword Resilience" result={resume.stressTestResults.keywordRemovalResilience} />
                 <TestResult label="Scanability" result={resume.stressTestResults.recruiterScanability} />
@@ -372,11 +469,11 @@ export function ResumeEditor() {
           )}
 
           {/* Skills */}
-          <div className="bg-white rounded-xl border border-gray-200 p-6">
-            <h3 className="text-lg font-semibold text-gray-900 mb-4">Skills</h3>
+          <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-6">
+            <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">Skills</h3>
             {resume.content.skills.proficient.length > 0 && (
               <div className="mb-3">
-                <p className="text-sm font-medium text-gray-700 mb-1">Proficient</p>
+                <p className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Proficient</p>
                 <div className="flex flex-wrap gap-1">
                   {resume.content.skills.proficient.map((skill) => (
                     <span
@@ -391,7 +488,7 @@ export function ResumeEditor() {
             )}
             {resume.content.skills.intermediate.length > 0 && (
               <div className="mb-3">
-                <p className="text-sm font-medium text-gray-700 mb-1">Intermediate</p>
+                <p className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Intermediate</p>
                 <div className="flex flex-wrap gap-1">
                   {resume.content.skills.intermediate.map((skill) => (
                     <span
@@ -406,7 +503,7 @@ export function ResumeEditor() {
             )}
             {resume.content.skills.familiar.length > 0 && (
               <div className="mb-3">
-                <p className="text-sm font-medium text-gray-700 mb-1">Familiar</p>
+                <p className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Familiar</p>
                 <div className="flex flex-wrap gap-1">
                   {resume.content.skills.familiar.map((skill) => (
                     <span
@@ -422,22 +519,22 @@ export function ResumeEditor() {
           </div>
 
           {/* Statistics */}
-          <div className="bg-white rounded-xl border border-gray-200 p-6">
-            <h3 className="text-lg font-semibold text-gray-900 mb-4">Statistics</h3>
+          <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-6">
+            <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">Statistics</h3>
             <div className="space-y-2 text-sm">
               <div className="flex justify-between">
-                <span className="text-gray-600">Positions</span>
-                <span className="font-medium">{resume.content.experience.length}</span>
+                <span className="text-gray-600 dark:text-gray-400">Positions</span>
+                <span className="font-medium text-gray-900 dark:text-white">{resume.content.experience.length}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-gray-600">Bullet Points</span>
-                <span className="font-medium">
+                <span className="text-gray-600 dark:text-gray-400">Bullet Points</span>
+                <span className="font-medium text-gray-900 dark:text-white">
                   {resume.content.experience.reduce((sum, exp) => sum + exp.bullets.length, 0)}
                 </span>
               </div>
               <div className="flex justify-between">
-                <span className="text-gray-600">Skills Listed</span>
-                <span className="font-medium">
+                <span className="text-gray-600 dark:text-gray-400">Skills Listed</span>
+                <span className="font-medium text-gray-900 dark:text-white">
                   {resume.content.skills.proficient.length + 
                    resume.content.skills.intermediate.length + 
                    resume.content.skills.familiar.length}
@@ -447,6 +544,7 @@ export function ResumeEditor() {
           </div>
         </div>
       </div>
+      )}
     </div>
   );
 }
@@ -468,6 +566,7 @@ function ExperienceEditor({
   onAddBullet,
   onDeleteBullet,
   onMoveBullet,
+  onReorderBullet,
 }: {
   experience: ResumeExperience;
   isEditing: boolean;
@@ -481,15 +580,42 @@ function ExperienceEditor({
   onAddBullet: () => void;
   onDeleteBullet: (bulletIndex: number) => void;
   onMoveBullet: (bulletIndex: number, direction: 'up' | 'down') => void;
+  onReorderBullet: (fromIndex: number, toIndex: number) => void;
 }) {
+  const [dragOverIndex, setDragOverIndex] = useState<number | null>(null);
+  
   const formatExpDate = (date: Date | undefined | null) => {
     if (!date) return 'Present';
     const d = date instanceof Date ? date : new Date(date);
     return d.toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
   };
 
+  const handleDragStart = (e: React.DragEvent, index: number) => {
+    e.dataTransfer.setData('bulletIndex', String(index));
+    e.dataTransfer.effectAllowed = 'move';
+  };
+
+  const handleDragOver = (e: React.DragEvent, index: number) => {
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'move';
+    setDragOverIndex(index);
+  };
+
+  const handleDragLeave = () => {
+    setDragOverIndex(null);
+  };
+
+  const handleDrop = (e: React.DragEvent, toIndex: number) => {
+    e.preventDefault();
+    const fromIndex = parseInt(e.dataTransfer.getData('bulletIndex'), 10);
+    setDragOverIndex(null);
+    if (!isNaN(fromIndex) && fromIndex !== toIndex) {
+      onReorderBullet(fromIndex, toIndex);
+    }
+  };
+
   return (
-    <div className="border border-gray-200 rounded-lg p-4">
+    <div className="border border-gray-200 dark:border-gray-700 rounded-lg p-4">
       {/* Header */}
       <div className="flex items-start justify-between mb-3">
         {isEditing ? (
@@ -499,28 +625,28 @@ function ExperienceEditor({
               value={experience.title}
               onChange={(e) => onUpdate({ title: e.target.value })}
               placeholder="Job Title"
-              className="w-full px-2 py-1 border border-gray-300 rounded focus:ring-primary-500 focus:border-primary-500 font-semibold"
+              className="w-full px-2 py-1 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white rounded focus:ring-primary-500 focus:border-primary-500 font-semibold"
             />
             <input
               type="text"
               value={experience.company}
               onChange={(e) => onUpdate({ company: e.target.value })}
               placeholder="Company"
-              className="w-full px-2 py-1 border border-gray-300 rounded focus:ring-primary-500 focus:border-primary-500"
+              className="w-full px-2 py-1 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white rounded focus:ring-primary-500 focus:border-primary-500"
             />
           </div>
         ) : (
           <div>
-            <h4 className="font-semibold text-gray-900">{experience.title}</h4>
-            <p className="text-gray-600">{experience.company}</p>
-            <p className="text-sm text-gray-500">
+            <h4 className="font-semibold text-gray-900 dark:text-white">{experience.title}</h4>
+            <p className="text-gray-600 dark:text-gray-400">{experience.company}</p>
+            <p className="text-sm text-gray-500 dark:text-gray-500">
               {formatExpDate(experience.startDate)} – {formatExpDate(experience.endDate)}
             </p>
           </div>
         )}
         <button
           onClick={isEditing ? onEndEdit : onStartEdit}
-          className="p-1 hover:bg-gray-100 rounded"
+          className="p-1 hover:bg-gray-100 dark:hover:bg-gray-700 rounded"
         >
           {isEditing ? <Check className="h-4 w-4 text-green-600" /> : <Edit2 className="h-4 w-4 text-gray-400" />}
         </button>
@@ -529,18 +655,27 @@ function ExperienceEditor({
       {/* Bullets */}
       <div className="space-y-2 mt-4">
         {experience.bullets.map((bullet, bulletIndex) => (
-          <BulletEditor
+          <div
             key={bullet.id || bulletIndex}
-            bullet={bullet}
-            bulletIndex={bulletIndex}
-            totalBullets={experience.bullets.length}
-            isEditing={editingBulletId === bullet.id}
-            onStartEdit={() => onStartBulletEdit(bullet.id)}
-            onEndEdit={onEndBulletEdit}
-            onUpdate={(updates) => onUpdateBullet(bulletIndex, updates)}
-            onDelete={() => onDeleteBullet(bulletIndex)}
-            onMove={(dir) => onMoveBullet(bulletIndex, dir)}
-          />
+            draggable
+            onDragStart={(e) => handleDragStart(e, bulletIndex)}
+            onDragOver={(e) => handleDragOver(e, bulletIndex)}
+            onDragLeave={handleDragLeave}
+            onDrop={(e) => handleDrop(e, bulletIndex)}
+            className={dragOverIndex === bulletIndex ? 'border-t-2 border-primary-500' : ''}
+          >
+            <BulletEditor
+              bullet={bullet}
+              bulletIndex={bulletIndex}
+              totalBullets={experience.bullets.length}
+              isEditing={editingBulletId === bullet.id}
+              onStartEdit={() => onStartBulletEdit(bullet.id)}
+              onEndEdit={onEndBulletEdit}
+              onUpdate={(updates) => onUpdateBullet(bulletIndex, updates)}
+              onDelete={() => onDeleteBullet(bulletIndex)}
+              onMove={(dir) => onMoveBullet(bulletIndex, dir)}
+            />
+          </div>
         ))}
       </div>
 
@@ -590,8 +725,8 @@ function BulletEditor({
   };
 
   return (
-    <div className="group flex items-start gap-2 p-2 hover:bg-gray-50 rounded-lg">
-      <GripVertical className="h-4 w-4 text-gray-300 mt-1 opacity-0 group-hover:opacity-100 cursor-grab" />
+    <div className="group flex items-start gap-2 p-2 hover:bg-gray-50 dark:hover:bg-gray-700/50 rounded-lg">
+      <GripVertical className="h-4 w-4 text-gray-300 dark:text-gray-600 mt-1 opacity-0 group-hover:opacity-100 cursor-grab" />
       
       {isEditing ? (
         <div className="flex-1">
@@ -599,20 +734,20 @@ function BulletEditor({
             value={editText}
             onChange={(e) => setEditText(e.target.value)}
             rows={2}
-            className="w-full px-2 py-1 border border-gray-300 rounded focus:ring-primary-500 focus:border-primary-500 text-sm"
+            className="w-full px-2 py-1 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white rounded focus:ring-primary-500 focus:border-primary-500 text-sm"
           />
           <div className="flex justify-end gap-2 mt-1">
-            <button onClick={handleCancel} className="p-1 hover:bg-gray-200 rounded">
+            <button onClick={handleCancel} className="p-1 hover:bg-gray-200 dark:hover:bg-gray-600 rounded">
               <X className="h-4 w-4 text-gray-400" />
             </button>
-            <button onClick={handleSave} className="p-1 hover:bg-green-100 rounded">
+            <button onClick={handleSave} className="p-1 hover:bg-green-100 dark:hover:bg-green-900/30 rounded">
               <Check className="h-4 w-4 text-green-600" />
             </button>
           </div>
         </div>
       ) : (
         <>
-          <span className="flex-1 text-sm text-gray-700 cursor-pointer" onClick={onStartEdit}>
+          <span className="flex-1 text-sm text-gray-700 dark:text-gray-300 cursor-pointer" onClick={onStartEdit}>
             • {bulletText}
           </span>
           
@@ -620,21 +755,21 @@ function BulletEditor({
             <button
               onClick={() => onMove('up')}
               disabled={bulletIndex === 0}
-              className="p-1 hover:bg-gray-200 rounded disabled:opacity-30"
+              className="p-1 hover:bg-gray-200 dark:hover:bg-gray-600 rounded disabled:opacity-30"
             >
               <ChevronUp className="h-3 w-3 text-gray-400" />
             </button>
             <button
               onClick={() => onMove('down')}
               disabled={bulletIndex === totalBullets - 1}
-              className="p-1 hover:bg-gray-200 rounded disabled:opacity-30"
+              className="p-1 hover:bg-gray-200 dark:hover:bg-gray-600 rounded disabled:opacity-30"
             >
               <ChevronDown className="h-3 w-3 text-gray-400" />
             </button>
-            <button onClick={onStartEdit} className="p-1 hover:bg-gray-200 rounded">
+            <button onClick={onStartEdit} className="p-1 hover:bg-gray-200 dark:hover:bg-gray-600 rounded">
               <Edit2 className="h-3 w-3 text-gray-400" />
             </button>
-            <button onClick={onDelete} className="p-1 hover:bg-red-100 rounded">
+            <button onClick={onDelete} className="p-1 hover:bg-red-100 dark:hover:bg-red-900/30 rounded">
               <Trash2 className="h-3 w-3 text-red-400" />
             </button>
           </div>
@@ -654,10 +789,10 @@ function ScoreBar({ label, score }: { label: string; score: number }) {
   return (
     <div>
       <div className="flex justify-between text-sm mb-1">
-        <span className="text-gray-600">{label}</span>
-        <span className="font-medium">{score}%</span>
+        <span className="text-gray-600 dark:text-gray-400">{label}</span>
+        <span className="font-medium text-gray-900 dark:text-white">{score}%</span>
       </div>
-      <div className="w-full h-2 bg-gray-200 rounded-full overflow-hidden">
+      <div className="w-full h-2 bg-gray-200 dark:bg-gray-700 rounded-full overflow-hidden">
         <div
           className={`h-full ${getColor(score)} transition-all`}
           style={{ width: `${score}%` }}
@@ -672,9 +807,9 @@ function TestResult({ label, result }: { label: string; result: string }) {
   
   return (
     <div className="flex items-center justify-between text-sm">
-      <span className="text-gray-600">{label}</span>
+      <span className="text-gray-600 dark:text-gray-400">{label}</span>
       <span className={`px-2 py-0.5 rounded text-xs font-medium ${
-        isGood ? 'bg-green-100 text-green-700' : 'bg-yellow-100 text-yellow-700'
+        isGood ? 'bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400' : 'bg-yellow-100 dark:bg-yellow-900/30 text-yellow-700 dark:text-yellow-400'
       }`}>
         {result}
       </span>
@@ -692,5 +827,15 @@ function formatDate(date: Date | string): string {
     year: 'numeric',
     month: 'short',
     day: 'numeric',
+  });
+}
+
+function formatDatePreview(date: Date | string | null | undefined): string {
+  if (!date) return '';
+  const d = date instanceof Date ? date : new Date(date);
+  if (isNaN(d.getTime())) return '';
+  return d.toLocaleDateString('en-US', {
+    year: 'numeric',
+    month: 'short',
   });
 }

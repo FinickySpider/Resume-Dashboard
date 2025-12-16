@@ -361,8 +361,8 @@ function ResumePreviewModal({ resume, onClose }: ResumePreviewModalProps) {
             <div className="resume-content max-w-3xl mx-auto">
               {/* Contact */}
               <div className="text-center mb-6">
-                <h1 className="text-2xl font-bold">{resume.content.contact.name}</h1>
-                <p className="text-gray-600">
+                <h1 className="text-2xl font-bold text-gray-900 dark:text-white">{resume.content.contact.name}</h1>
+                <p className="text-gray-600 dark:text-gray-400">
                   {[
                     resume.content.contact.email,
                     resume.content.contact.phone,
@@ -372,7 +372,7 @@ function ResumePreviewModal({ resume, onClose }: ResumePreviewModalProps) {
                     .join(' | ')}
                 </p>
                 {(resume.content.contact.linkedin || resume.content.contact.portfolio) && (
-                  <p className="text-gray-600">
+                  <p className="text-gray-600 dark:text-gray-400">
                     {[resume.content.contact.linkedin, resume.content.contact.portfolio]
                       .filter(Boolean)
                       .join(' | ')}
@@ -383,32 +383,32 @@ function ResumePreviewModal({ resume, onClose }: ResumePreviewModalProps) {
               {/* Summary */}
               {resume.content.summary && (
                 <section className="mb-6">
-                  <h2 className="text-lg font-semibold border-b border-gray-300 pb-1 mb-2">
+                  <h2 className="text-lg font-semibold text-gray-900 dark:text-white border-b border-gray-300 dark:border-gray-600 pb-1 mb-2">
                     Summary
                   </h2>
-                  <p>{resume.content.summary}</p>
+                  <p className="text-gray-700 dark:text-gray-300">{resume.content.summary}</p>
                 </section>
               )}
 
               {/* Experience */}
               <section className="mb-6">
-                <h2 className="text-lg font-semibold border-b border-gray-300 pb-1 mb-2">
+                <h2 className="text-lg font-semibold text-gray-900 dark:text-white border-b border-gray-300 dark:border-gray-600 pb-1 mb-2">
                   Experience
                 </h2>
                 {resume.content.experience.map((exp) => (
                   <div key={exp.id} className="mb-4">
                     <div className="flex justify-between items-start">
                       <div>
-                        <h3 className="font-semibold">{exp.title}</h3>
-                        <p className="text-gray-600">{exp.company}</p>
+                        <h3 className="font-semibold text-gray-900 dark:text-white">{exp.title}</h3>
+                        <p className="text-gray-600 dark:text-gray-400">{exp.company}</p>
                       </div>
-                      <p className="text-gray-500 text-sm">
+                      <p className="text-gray-500 dark:text-gray-500 text-sm">
                         {formatDateShort(exp.startDate)} - {exp.endDate ? formatDateShort(exp.endDate) : 'Present'}
                       </p>
                     </div>
                     <ul className="list-disc list-inside mt-2 space-y-1">
                       {exp.bullets.map((bullet) => (
-                        <li key={bullet.id} className="text-gray-700">
+                        <li key={bullet.id} className="text-gray-700 dark:text-gray-300">
                           {bullet.displayedText}
                         </li>
                       ))}
@@ -419,26 +419,26 @@ function ResumePreviewModal({ resume, onClose }: ResumePreviewModalProps) {
 
               {/* Education */}
               <section className="mb-6">
-                <h2 className="text-lg font-semibold border-b border-gray-300 pb-1 mb-2">
+                <h2 className="text-lg font-semibold text-gray-900 dark:text-white border-b border-gray-300 dark:border-gray-600 pb-1 mb-2">
                   Education
                 </h2>
                 {resume.content.education.map((edu, idx) => (
                   <div key={idx} className="mb-2 flex justify-between">
                     <div>
-                      <p className="font-semibold">{edu.degree} in {edu.field}</p>
-                      <p className="text-gray-600">{edu.institution}</p>
+                      <p className="font-semibold text-gray-900 dark:text-white">{edu.degree} in {edu.field}</p>
+                      <p className="text-gray-600 dark:text-gray-400">{edu.institution}</p>
                     </div>
-                    <p className="text-gray-500 text-sm">{formatDateShort(edu.graduationDate)}</p>
+                    <p className="text-gray-500 dark:text-gray-500 text-sm">{formatDateShort(edu.graduationDate)}</p>
                   </div>
                 ))}
               </section>
 
               {/* Skills */}
               <section>
-                <h2 className="text-lg font-semibold border-b border-gray-300 pb-1 mb-2">
+                <h2 className="text-lg font-semibold text-gray-900 dark:text-white border-b border-gray-300 dark:border-gray-600 pb-1 mb-2">
                   Skills
                 </h2>
-                <div className="space-y-1">
+                <div className="space-y-1 text-gray-700 dark:text-gray-300">
                   {resume.content.skills.proficient.length > 0 && (
                     <p>
                       <span className="font-medium">Proficient: </span>
