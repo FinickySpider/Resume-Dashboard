@@ -9,6 +9,8 @@
 import * as pdfjsLib from 'pdfjs-dist';
 import mammoth from 'mammoth';
 
+import { enhanceResumeParsingWithAI, type AIParserConfig } from './aiParser';
+
 // Initialize PDF.js worker
 pdfjsLib.GlobalWorkerOptions.workerSrc = `//cdnjs.cloudflare.com/ajax/libs/pdf.js/${pdfjsLib.version}/pdf.worker.min.js`;
 
@@ -121,7 +123,7 @@ const ACTION_VERBS: string[] = [
 // File Parsing Functions
 // =============================================================================
 
-export async function parseResumeFile(file: File): Promise<ParsedResume> {
+export async function parseResumeFile(file: File, aiConfig?: AIParserConfig): Promise<ParsedResume> {
   const extension = file.name.split('.').pop()?.toLowerCase();
   let rawText: string;
 
@@ -140,7 +142,15 @@ export async function parseResumeFile(file: File): Promise<ParsedResume> {
       throw new Error(`Unsupported file format: ${extension}`);
   }
 
-  return parseResumeText(rawText);
+  // First, do basic regex-based parsing
+  const basicParsed = parseResumeText(rawText);
+  
+  // If AI config is provided, enhance with AI
+  if (aiConfig?.apiKey) {
+    return enhanceResumeParsingWithAI(rawText, basicParsed, aiConfig);
+  }
+  
+  return basicParsed;
 }
 
 async function extractTextFromPDF(file: File): Promise<string> {

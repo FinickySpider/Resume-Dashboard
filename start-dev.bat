@@ -1,4 +1,8 @@
 @echo off
+echo ============================================
+echo   Resume Dashboard - Development Server
+echo ============================================
+echo.
 echo Installing dependencies...
 call npm install
 
@@ -7,7 +11,8 @@ echo Starting Resume Dashboard Dev Server...
 echo The app will open in your browser shortly...
 echo.
 
-start http://localhost:5174
+:: Try default port first, then fallback port
+start http://localhost:5173
 
 call npm run dev
 pause

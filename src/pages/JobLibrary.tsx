@@ -13,9 +13,10 @@ import {
   ChevronDown,
   ChevronUp,
   Code,
+  Loader2,
 } from 'lucide-react';
-import { db, saveJobDescription, deleteJobDescription } from '../db';
-import { parseJobDescription, extractATSKeywords, extractJobTitle, extractCompanyName } from '../engines/jdParser';
+import { db, saveJobDescription, deleteJobDescription, getSettings } from '../db';
+import { parseJobDescription, parseJobDescriptionWithAI, extractATSKeywords, extractJobTitle, extractCompanyName } from '../engines/jdParser';
 import type { JobDescription, SeniorityLevel } from '../types';
 
 export function JobLibrary() {
@@ -35,7 +36,16 @@ export function JobLibrary() {
   }, []);
 
   const handleAddJD = useCallback(async (rawText: string, note?: string) => {
-    const parsed = parseJobDescription(rawText);
+    // Get settings to check for API key for AI-enhanced parsing
+    const settings = await getSettings();
+    const aiConfig = settings?.openAiApiKey 
+      ? { apiKey: settings.openAiApiKey, model: settings.aiModel || 'gpt-4o-mini' }
+      : undefined;
+    
+    // Use AI-enhanced parsing if API key is available
+    const parsed = aiConfig 
+      ? await parseJobDescriptionWithAI(rawText, aiConfig)
+      : parseJobDescription(rawText);
     const atsKeywords = extractATSKeywords(rawText);
     const title = extractJobTitle(rawText);
     const company = extractCompanyName(rawText);
@@ -339,17 +349,23 @@ function JobDescriptionCard({ jd, isExpanded, onToggleExpand, onDelete }: JobDes
 
 interface AddJDModalProps {
   onClose: () => void;
-  onAdd: (rawText: string, note?: string) => void;
+  onAdd: (rawText: string, note?: string) => Promise<void>;
 }
 
 function AddJDModal({ onClose, onAdd }: AddJDModalProps) {
   const [rawText, setRawText] = useState('');
   const [note, setNote] = useState('');
+  const [isAnalyzing, setIsAnalyzing] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (rawText.trim()) {
-      onAdd(rawText.trim(), note.trim() || undefined);
+    if (rawText.trim() && !isAnalyzing) {
+      setIsAnalyzing(true);
+      try {
+        await onAdd(rawText.trim(), note.trim() || undefined);
+      } finally {
+        setIsAnalyzing(false);
+      }
     }
   };
 
@@ -390,16 +406,24 @@ function AddJDModal({ onClose, onAdd }: AddJDModalProps) {
               <button
                 type="button"
                 onClick={onClose}
-                className="px-4 py-2 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700"
+                disabled={isAnalyzing}
+                className="px-4 py-2 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 Cancel
               </button>
               <button
                 type="submit"
-                disabled={!rawText.trim()}
-                className="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 disabled:opacity-50 disabled:cursor-not-allowed"
+                disabled={!rawText.trim() || isAnalyzing}
+                className="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 disabled:opacity-50 disabled:cursor-not-allowed inline-flex items-center gap-2"
               >
-                Analyze & Add
+                {isAnalyzing ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    Analyzing...
+                  </>
+                ) : (
+                  'Analyze & Add'
+                )}
               </button>
             </div>
           </form>

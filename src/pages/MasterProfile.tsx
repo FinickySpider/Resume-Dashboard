@@ -14,7 +14,7 @@ import {
   Award,
   Code,
 } from 'lucide-react';
-import { db, saveMasterProfile, deleteMasterProfile } from '../db';
+import { db, saveMasterProfile, deleteMasterProfile, getSettings } from '../db';
 import { useCurrentProfile } from '../context/AppContext';
 import type { MasterProfile, Skill, Experience, Education, Certification, ParsedBullet, SkillCategory } from '../types';
 import { parseResumeFile } from '../engines/resumeParser';
@@ -99,7 +99,13 @@ export function MasterProfile() {
 
     setIsUploading(true);
     try {
-      const parsedResume = await parseResumeFile(file);
+      // Get settings to check for API key for AI-enhanced parsing
+      const settings = await getSettings();
+      const aiConfig = settings?.openAiApiKey 
+        ? { apiKey: settings.openAiApiKey, model: settings.aiModel || 'gpt-4o-mini' }
+        : undefined;
+      
+      const parsedResume = await parseResumeFile(file, aiConfig);
       
       // Create or update profile from parsed resume
       const profile: MasterProfile = {
@@ -748,8 +754,8 @@ function ExperienceTab({
                     <label className="block text-sm text-gray-500 dark:text-gray-400 mb-1">Start Date</label>
                     <input
                       type="date"
-                      value={exp.startDate instanceof Date ? exp.startDate.toISOString().split('T')[0] : ''}
-                      onChange={(e) => updateExperience(exp.id, { startDate: new Date(e.target.value) })}
+                      value={toDateInputValue(exp.startDate)}
+                      onChange={(e) => updateExperience(exp.id, { startDate: e.target.value ? new Date(e.target.value) : undefined })}
                       className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-primary-500 focus:border-primary-500"
                     />
                   </div>
@@ -757,7 +763,7 @@ function ExperienceTab({
                     <label className="block text-sm text-gray-500 dark:text-gray-400 mb-1">End Date</label>
                     <input
                       type="date"
-                      value={exp.endDate instanceof Date ? exp.endDate.toISOString().split('T')[0] : ''}
+                      value={toDateInputValue(exp.endDate)}
                       onChange={(e) =>
                         updateExperience(exp.id, { endDate: e.target.value ? new Date(e.target.value) : null })
                       }
@@ -905,8 +911,8 @@ function EducationTab({
                   />
                   <input
                     type="date"
-                    value={edu.graduationDate instanceof Date ? edu.graduationDate.toISOString().split('T')[0] : ''}
-                    onChange={(e) => updateEducation(edu.id, { graduationDate: new Date(e.target.value) })}
+                    value={toDateInputValue(edu.graduationDate)}
+                    onChange={(e) => updateEducation(edu.id, { graduationDate: e.target.value ? new Date(e.target.value) : undefined })}
                     className="px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-primary-500 focus:border-primary-500"
                   />
                 </div>
@@ -1006,8 +1012,8 @@ function CertificationsTab({
                   />
                   <input
                     type="date"
-                    value={cert.issueDate instanceof Date ? cert.issueDate.toISOString().split('T')[0] : ''}
-                    onChange={(e) => updateCertification(cert.id, { issueDate: new Date(e.target.value) })}
+                    value={toDateInputValue(cert.issueDate)}
+                    onChange={(e) => updateCertification(cert.id, { issueDate: e.target.value ? new Date(e.target.value) : undefined })}
                     className="px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-primary-500 focus:border-primary-500"
                   />
                   <input
@@ -1045,7 +1051,16 @@ function CertificationsTab({
   );
 }
 
-function formatDate(date: Date | string): string {
+function formatDate(date: Date | string | null | undefined): string {
+  if (!date) return '';
   const d = date instanceof Date ? date : new Date(date);
+  if (isNaN(d.getTime())) return '';
   return d.toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
+}
+
+function toDateInputValue(date: Date | string | null | undefined): string {
+  if (!date) return '';
+  const d = date instanceof Date ? date : new Date(date);
+  if (isNaN(d.getTime())) return '';
+  return d.toISOString().split('T')[0];
 }

@@ -417,7 +417,24 @@ export interface LLMResponse<T> {
 export interface AppSettings {
   id: string;
   openAiApiKey?: string;
-  aiModel?: 'gpt-4-turbo-preview' | 'gpt-4o' | 'gpt-4o-mini' | 'gpt-4' | 'gpt-3.5-turbo';
+  aiModel?: 
+    // Budget-Friendly
+    | 'gpt-4o-mini'
+    | 'gpt-4.1-nano'
+    | 'gpt-5-nano'
+    // Balanced
+    | 'gpt-4o'
+    | 'gpt-4.1-mini'
+    | 'gpt-5-mini'
+    | 'o4-mini'
+    // Premium
+    | 'gpt-4.1'
+    | 'gpt-5'
+    | 'gpt-5.1'
+    | 'o3-mini'
+    // Expensive
+    | 'o3'
+    | 'o4-mini-deep-research';
   theme: 'light' | 'dark' | 'system';
   defaultTailoringConfig: TailoringConfig;
   autoSave: boolean;

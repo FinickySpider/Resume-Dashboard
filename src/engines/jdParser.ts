@@ -7,6 +7,7 @@
  */
 
 import type { ParsedJD, ExtractedSkill, SeniorityLevel, SkillsExtracted } from '../types';
+import { enhanceJDParsingWithAI, type AIParserConfig } from './aiParser';
 
 // =============================================================================
 // Skill Taxonomy (Extended for JD parsing)
@@ -124,6 +125,25 @@ export function parseJobDescription(jdText: string): ParsedJD {
     location: extractLocation(jdText),
     jobType,
   };
+}
+
+/**
+ * Parse job description with optional AI enhancement
+ * AI will extract skills and requirements that regex might miss
+ */
+export async function parseJobDescriptionWithAI(
+  jdText: string,
+  aiConfig?: AIParserConfig
+): Promise<ParsedJD> {
+  // First, do basic regex-based parsing
+  const basicParsed = parseJobDescription(jdText);
+  
+  // If AI config is provided, enhance with AI
+  if (aiConfig?.apiKey) {
+    return enhanceJDParsingWithAI(jdText, basicParsed, aiConfig);
+  }
+  
+  return basicParsed;
 }
 
 // =============================================================================

@@ -142,6 +142,8 @@ export async function saveSettings(settings: Partial<AppSettings>): Promise<void
     },
     autoSave: settings.autoSave ?? existing?.autoSave ?? true,
     openAiApiKey: settings.openAiApiKey ?? existing?.openAiApiKey,
+    aiModel: settings.aiModel ?? existing?.aiModel,
+    llmConfig: settings.llmConfig ?? existing?.llmConfig,
     createdAt: existing?.createdAt ?? new Date(),
     updatedAt: new Date(),
   };

@@ -134,16 +134,35 @@ export function SettingsPage() {
               AI Model
             </label>
             <select
-              value={(formState as any).aiModel || 'gpt-4-turbo-preview'}
-              onChange={(e) => setFormState({ ...formState, aiModel: e.target.value } as any)}
+              value={formState.aiModel || 'gpt-4o-mini'}
+              onChange={(e) => setFormState({ ...formState, aiModel: e.target.value as Settings['aiModel'] })}
               className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white rounded-lg focus:ring-primary-500 focus:border-primary-500"
             >
-              <option value="gpt-4-turbo-preview">GPT-4 Turbo (Recommended)</option>
-              <option value="gpt-4o">GPT-4o</option>
-              <option value="gpt-4o-mini">GPT-4o Mini (Faster)</option>
-              <option value="gpt-4">GPT-4</option>
-              <option value="gpt-3.5-turbo">GPT-3.5 Turbo (Economy)</option>
+              <optgroup label="💰 Budget-Friendly">
+                <option value="gpt-4o-mini">GPT-4o Mini — $0.15 / $0.60 per 1M tokens</option>
+                <option value="gpt-4.1-nano">GPT-4.1 Nano — $0.10 / $0.40 per 1M tokens</option>
+                <option value="gpt-5-nano">GPT-5 Nano — $0.05 / $0.40 per 1M tokens</option>
+              </optgroup>
+              <optgroup label="⚖️ Balanced">
+                <option value="gpt-4o">GPT-4o — $2.50 / $10.00 per 1M tokens</option>
+                <option value="gpt-4.1-mini">GPT-4.1 Mini — $0.40 / $1.60 per 1M tokens</option>
+                <option value="gpt-5-mini">GPT-5 Mini (Reasoning) — $0.25 / $2.00 per 1M tokens</option>
+                <option value="o4-mini">o4-mini (Reasoning) — $1.10 / $4.40 per 1M tokens</option>
+              </optgroup>
+              <optgroup label="⚠️ Premium">
+                <option value="gpt-4.1">GPT-4.1 (1M context) — $2.00 / $8.00 per 1M tokens</option>
+                <option value="gpt-5">GPT-5 (Reasoning) — $1.25 / $10.00 per 1M tokens</option>
+                <option value="gpt-5.1">GPT-5.1 (Reasoning) — $1.25 / $10.00 per 1M tokens</option>
+                <option value="o3-mini">o3-mini (Reasoning) — $1.10 / $4.40 per 1M tokens</option>
+              </optgroup>
+              <optgroup label="🔴 Expensive">
+                <option value="o3">o3 (Full Reasoning) — $2.00 / $8.00 per 1M tokens</option>
+                <option value="o4-mini-deep-research">o4-mini Deep Research — $2.00 / $8.00 per 1M tokens</option>
+              </optgroup>
             </select>
+            <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+              Pricing shown as Input / Output cost per 1M tokens. Reasoning models use internal tokens for thinking.
+            </p>
           </div>
 
           <div>
